@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ITパスポート 用語テスト</title>
+    <style>
+        body { font-family: "Helvetica Neue", Arial, sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; padding: 20px; }
+        .container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 100%; max-width: 600px; }
+        h1 { color: #333; font-size: 1.2rem; border-left: 5px solid #28a745; padding-left: 10px; margin-bottom: 20px; }
+        .q-no { font-weight: bold; color: #666; }
+        .q-text { font-size: 1.1rem; margin: 15px 0; min-height: 3em; color: #222; font-weight: 500; }
+        input[type="text"] { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 6px; font-size: 1rem; box-sizing: border-box; transition: 0.3s; }
+        input[type="text"]:focus { border-color: #007bff; outline: none; }
+        .btns { margin-top: 20px; display: flex; gap: 10px; }
+        button { flex: 1; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 1rem; }
+        .btn-check { background-color: #007bff; color: white; }
+        .btn-next { background-color: #6c757d; color: white; } /* 次へボタンは少し控えめな色 */
+        #result { margin-top: 20px; padding: 15px; border-radius: 6px; display: none; }
+        .correct { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .wrong { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .score-screen { text-align: center; }
+        .rank-msg { font-size: 1.2rem; font-weight: bold; margin: 15px 0; color: #007bff; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="app">
+    <h1>第三章 経営戦略マネジメント ①</h1>
+    
+    <div id="quiz-area">
+        <div class="question-box">
+            <span class="q-no" id="q-number">No.1</span>
+            <p class="q-text" id="q-text">読み込み中...</p>
+            <input type="text" id="answer-input" placeholder="答えがわからなければ空欄で「回答判定」" autocomplete="off">
+        </div>
+
+        <div id="result"></div>
+
+        <div class="btns">
+            <button class="btn-check" id="check-btn" onclick="checkAnswer()">回答判定</button>
+            <button class="btn-next" id="next-btn" onclick="nextQuestion()" style="display:none;">次の問題へ</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { no: 1, q: "企業戦略を立てるために、企業が置かれている経営環境を4つに分類する手法。", a: "SWOT分析" },
+        { no: 2, q: "No.1の項目を答えなさい。", a: "強み、弱み、機会、脅威" },
+        { no: 3, q: "(No.1)を行うと＿＿＿＿を把握できる。", a: "自社を取り巻く経営環境" },
+        { no: 4, q: "(No.1)における自社の努力で変えられる項目のこと。", a: "内部環境" },
+        { no: 5, q: "(No.1)における自社ではコントロールできない項目のこと。", a: "外部環境" },
+        { no: 6, q: "自社の資源を投下すべき製品や、撤退すべき製品を分析するための手法。", a: "PPM" },
+        { no: 7, q: "No.6で自社の製品を分類して分析するための項目。", a: "花形、問題児、金のなる木、負け犬" },
+        { no: 8, q: "市場全体の売上の伸び率。【No.6の縦軸。】", a: "市場成長率" },
+        { no: 9, q: "市場における自社製品の占有率（シェア）のこと。【No.6の横軸。】", a: "市場占有率" },
+        { no: 10, q: "市場成長率が高く、かつ市場占有率が高い製品のこと。", a: "花形" },
+        { no: 11, q: "市場成長率が高く、かつ市場占有率が低い製品のこと。（製品の育成期間）", a: "問題児" },
+        { no: 12, q: "市場成長率が低く、かつ市場占有率が高い製品のこと。", a: "金のなる木" },
+        { no: 13, q: "市場成長率が低く、かつ市場占有率が低い製品のこと。（製品から撤退する必要がある。）", a: "負け犬" },
+        { no: 14, q: "戦略はリーダーの商品やサービスと差別化すること。", a: "チャレンジャー" },
+        { no: 15, q: "戦略はリーダーの成功事例を真似すること。", a: "フォロワー" },
+        { no: 16, q: "戦略はリーダーが無視するような小さな市場で戦うこと。", a: "ニッチャー" },
+        { no: 17, q: "会社を買収・合併すること。", a: "M&A" },
+        { no: 18, q: "企業同士が提携すること。", a: "アライアンス" },
+        { no: 19, q: "複数の企業が共同出資して作った会社のこと。", a: "ジョイントベンチャー" },
+        { no: 20, q: "自社の株式を株式市場に新規に公開すること。", a: "IPO" }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+
+    const qNumberDisp = document.getElementById('q-number');
+    const qTextDisp = document.getElementById('q-text');
+    const answerInput = document.getElementById('answer-input');
+    const resultDiv = document.getElementById('result');
+    const checkBtn = document.getElementById('check-btn');
+    const nextBtn = document.getElementById('next-btn');
+
+    function loadQuestion() {
+        const q = questions[currentIdx];
+        qNumberDisp.innerText = `No.${q.no}`;
+        qTextDisp.innerText = q.q;
+        answerInput.value = "";
+        answerInput.disabled = false;
+        resultDiv.style.display = "none";
+        checkBtn.style.display = "block";
+        nextBtn.style.display = "none";
+        answerInput.focus();
+    }
+
+    function normalize(str) {
+        return str.replace(/[！-～]/g, function(s) {
+            return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
+        }).replace(/[\s　]/g, "").toLowerCase();
+    }
+
+    function checkAnswer() {
+        const userInput = answerInput.value.trim();
+        const correctAns = questions[currentIdx].a;
+
+        resultDiv.style.display = "block";
+        
+        // 空白の場合
+        if (userInput === "") {
+            resultDiv.className = "wrong";
+            resultDiv.innerHTML = `<strong>未入力です</strong><br>正解は「${correctAns}」でした。`;
+        } 
+        // 正誤判定
+        else if (normalize(userInput) === normalize(correctAns)) {
+            resultDiv.className = "correct";
+            resultDiv.innerHTML = `<strong>○ 正解！</strong>`;
+            score++;
+        } else {
+            resultDiv.className = "wrong";
+            resultDiv.innerHTML = `<strong>× 不正解</strong><br>正解は「${correctAns}」でした。`;
+        }
+
+        checkBtn.style.display = "none";
+        nextBtn.style.display = "block";
+        answerInput.disabled = true;
+    }
+
+    function nextQuestion() {
+        currentIdx++;
+        if (currentIdx < questions.length) {
+            loadQuestion();
+        } else {
+            showFinalScore();
+        }
+    }
+
+    function showFinalScore() {
+        const total = questions.length;
+        const percent = (score / total) * 100;
+        let rankMsg = "";
+
+        if (percent === 100) rankMsg = "完璧です！合格間違いなし！";
+        else if (percent >= 80) rankMsg = "素晴らしい！その調子です。";
+        else if (percent >= 60) rankMsg = "合格ラインです。復習しましょう！";
+        else rankMsg = "もう少し頑張りましょう！";
+
+        const app = document.getElementById('app');
+        app.innerHTML = `
+            <div class="score-screen">
+                <h1>テスト結果</h1>
+                <p style="font-size: 1.1rem;">お疲れ様でした！</p>
+                <div style="font-size: 2.5rem; margin: 20px 0; color: #333;">
+                    ${score} <span style="font-size: 1.2rem;">/ ${total} 問正解</span>
+                </div>
+                <div class="rank-msg">${rankMsg}</div>
+                <button onclick="location.reload()" class="btn-check" style="margin-top:20px;">最初からやり直す</button>
+            </div>
+        `;
+    }
+
+    answerInput.addEventListener("keypress", function(e) {
+        if (e.key === "Enter") {
+            if (checkBtn.style.display !== "none") checkAnswer();
+            else nextQuestion();
+        }
+    });
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
